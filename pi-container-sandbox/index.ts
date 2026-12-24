@@ -599,9 +599,14 @@ async function requestPathApproval(
 		if (absPath === prefix || absPath.startsWith(prefix + "/")) return true;
 	}
 
-	// 2. Check persisted approvals
+	// 2. Check persisted approvals. Add the approved prefix to the session
+	// allowlist: readOps only consults sessionPrefixes, so without this the
+	// read falls through to toRemote() and fails as "outside of project cwd".
 	const existing = store.find(absPath);
-	if (existing) return true;
+	if (existing) {
+		if (!sessionPrefixes.includes(existing.path)) sessionPrefixes.push(existing.path);
+		return true;
+	}
 
 	// 3. Default: pi clipboard files (auto-approved)
 	const basename = absPath.split("/").pop() || "";
